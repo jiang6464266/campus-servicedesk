@@ -39,13 +39,45 @@ public final class UserDao implements Dao<User, String> {
         } else if (u instanceof Administrator a) {
             adminLevel = a.getAdminLevel();
         }
-        try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(
-                "MERGE INTO USERS (USER_ID, ROLE, NAME, PHONE, STUDENT_ID, MAJOR, STAFF_ID, DEPARTMENT, ADMIN_LEVEL) "
-                        + "KEY (USER_ID) VALUES (?,?,?,?,?,?,?,?,?)")) {
-            ps.setString(1, u.getUserId()); ps.setString(2, u.getRole()); ps.setString(3, u.getName());
-            ps.setString(4, u.getPhone()); ps.setString(5, ""); ps.setString(6, "");
-            ps.setString(7, ""); ps.setString(8, ""); ps.setNull(9, java.sql.Types.INTEGER);
-            ps.executeUpdate();
+        try (Connection c = db.getConnection()) {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE USERS SET ROLE=?, NAME=?, PHONE=?, STUDENT_ID=?, MAJOR=?, "
+                            + "STAFF_ID=?, DEPARTMENT=?, ADMIN_LEVEL=? WHERE USER_ID=?")) {
+                ps.setString(1, u.getRole());
+                ps.setString(2, u.getName());
+                ps.setString(3, u.getPhone());
+                ps.setString(4, studentId);
+                ps.setString(5, major);
+                ps.setString(6, staffId);
+                ps.setString(7, department);
+                if (adminLevel == null) {
+                    ps.setNull(8, java.sql.Types.INTEGER);
+                } else {
+                    ps.setInt(8, adminLevel);
+                }
+                ps.setString(9, u.getUserId());
+                if (ps.executeUpdate() > 0) {
+                    return;
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement(
+                    "INSERT INTO USERS (USER_ID, ROLE, NAME, PHONE, STUDENT_ID, MAJOR, "
+                            + "STAFF_ID, DEPARTMENT, ADMIN_LEVEL) VALUES (?,?,?,?,?,?,?,?,?)")) {
+                ps.setString(1, u.getUserId());
+                ps.setString(2, u.getRole());
+                ps.setString(3, u.getName());
+                ps.setString(4, u.getPhone());
+                ps.setString(5, studentId);
+                ps.setString(6, major);
+                ps.setString(7, staffId);
+                ps.setString(8, department);
+                if (adminLevel == null) {
+                    ps.setNull(9, java.sql.Types.INTEGER);
+                } else {
+                    ps.setInt(9, adminLevel);
+                }
+                ps.executeUpdate();
+            }
         } catch (SQLException e) {
             throw new DataAccessException("Failed to save user " + u.getUserId(), e);
         }

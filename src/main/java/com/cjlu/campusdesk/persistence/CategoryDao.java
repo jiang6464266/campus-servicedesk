@@ -26,11 +26,31 @@ public final class CategoryDao implements Dao<Category, String> {
         SlaPolicy p = c.getPolicies().isEmpty() ? null : c.getPolicies().get(0);
         long resp = p == null ? 0 : p.getMaxResponseTime().toHours();
         long resolve = p == null ? 0 : p.getMaxResolveTime().toHours();
-        try (Connection c2 = db.getConnection(); PreparedStatement ps = c2.prepareStatement(
-                "MERGE INTO CATEGORIES (CATEGORY_ID, NAME, DESCRIPTION, RESPONSE_HOURS, RESOLVE_HOURS) "
-                        + "KEY (CATEGORY_ID) VALUES (?,?,?,?,?)")) {
-            ps.setString(1, c.getCategoryId()); ps.setString(2, c.getName()); ps.setString(3, c.getDesc());
-            ps.setLong(4, resp); ps.setLong(5, resolve); ps.executeUpdate();
+        try (Connection c2 = db.getConnection()) {
+            // Portable upsert: Derby 10.15's MERGE variant is version-sensitive,
+            // so update first and insert only when no row was changed.
+            try (PreparedStatement ps = c2.prepareStatement(
+                    "UPDATE CATEGORIES SET NAME=?, DESCRIPTION=?, RESPONSE_HOURS=?, RESOLVE_HOURS=? "
+                            + "WHERE CATEGORY_ID=?")) {
+                ps.setString(1, c.getName());
+                ps.setString(2, c.getDesc());
+                ps.setLong(3, resp);
+                ps.setLong(4, resolve);
+                ps.setString(5, c.getCategoryId());
+                if (ps.executeUpdate() > 0) {
+                    return;
+                }
+            }
+            try (PreparedStatement ps = c2.prepareStatement(
+                    "INSERT INTO CATEGORIES (CATEGORY_ID, NAME, DESCRIPTION, RESPONSE_HOURS, RESOLVE_HOURS) "
+                            + "VALUES (?,?,?,?,?)")) {
+                ps.setString(1, c.getCategoryId());
+                ps.setString(2, c.getName());
+                ps.setString(3, c.getDesc());
+                ps.setLong(4, resp);
+                ps.setLong(5, resolve);
+                ps.executeUpdate();
+            }
         } catch (SQLException e) {
             throw new DataAccessException("Failed to save category " + c.getCategoryId(), e);
         }

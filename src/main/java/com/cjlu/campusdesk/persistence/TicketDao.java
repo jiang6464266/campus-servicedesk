@@ -32,16 +32,48 @@ public final class TicketDao implements Dao<Ticket, String> {
 
     @Override
     public void save(Ticket t) {
-        try (Connection c = db.getConnection(); PreparedStatement ps = c.prepareStatement(
-                "MERGE INTO TICKETS (TICKET_ID, TITLE, DESCRIPTION, CATEGORY_ID, PRIORITY, STATUS, BUILDING, ROOM, "
-                        + "REPORTER_ID, ASSIGNEE_ID, CREATED_AT, IS_DUPLICATE) KEY (TICKET_ID) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
-            ps.setString(1, t.getTicketId()); ps.setString(2, t.getTitle()); ps.setString(3, t.getDescription());
-            ps.setString(4, t.getCategory()==null?null:t.getCategory().getCategoryId());
-            ps.setString(5, t.getPriority().name()); ps.setString(6, t.getStatus().name());
-            ps.setString(7, t.getBuilding()); ps.setString(8, t.getRoom());
-            ps.setString(9, t.getReporterId()); ps.setString(10, t.getAssigneeId());
-            ps.setTimestamp(11, Timestamp.valueOf(t.getCreatedAt())); ps.setBoolean(12, t.isDuplicate());
-            ps.executeUpdate(); saveWorkLogs(c, t);
+        try (Connection c = db.getConnection()) {
+            String catId = t.getCategory() == null ? null : t.getCategory().getCategoryId();
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE TICKETS SET TITLE=?, DESCRIPTION=?, CATEGORY_ID=?, PRIORITY=?, "
+                            + "STATUS=?, BUILDING=?, ROOM=?, REPORTER_ID=?, ASSIGNEE_ID=?, "
+                            + "CREATED_AT=?, IS_DUPLICATE=? WHERE TICKET_ID=?")) {
+                ps.setString(1, t.getTitle());
+                ps.setString(2, t.getDescription());
+                ps.setString(3, catId);
+                ps.setString(4, t.getPriority().name());
+                ps.setString(5, t.getStatus().name());
+                ps.setString(6, t.getBuilding());
+                ps.setString(7, t.getRoom());
+                ps.setString(8, t.getReporterId());
+                ps.setString(9, t.getAssigneeId());
+                ps.setTimestamp(10, Timestamp.valueOf(t.getCreatedAt()));
+                ps.setBoolean(11, t.isDuplicate());
+                ps.setString(12, t.getTicketId());
+                if (ps.executeUpdate() > 0) {
+                    saveWorkLogs(c, t);
+                    return;
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement(
+                    "INSERT INTO TICKETS (TICKET_ID, TITLE, DESCRIPTION, CATEGORY_ID, PRIORITY, "
+                            + "STATUS, BUILDING, ROOM, REPORTER_ID, ASSIGNEE_ID, CREATED_AT, IS_DUPLICATE) "
+                            + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")) {
+                ps.setString(1, t.getTicketId());
+                ps.setString(2, t.getTitle());
+                ps.setString(3, t.getDescription());
+                ps.setString(4, catId);
+                ps.setString(5, t.getPriority().name());
+                ps.setString(6, t.getStatus().name());
+                ps.setString(7, t.getBuilding());
+                ps.setString(8, t.getRoom());
+                ps.setString(9, t.getReporterId());
+                ps.setString(10, t.getAssigneeId());
+                ps.setTimestamp(11, Timestamp.valueOf(t.getCreatedAt()));
+                ps.setBoolean(12, t.isDuplicate());
+                ps.executeUpdate();
+            }
+            saveWorkLogs(c, t);
         } catch (SQLException e) {
             throw new DataAccessException("Failed to save ticket " + t.getTicketId(), e);
         }
