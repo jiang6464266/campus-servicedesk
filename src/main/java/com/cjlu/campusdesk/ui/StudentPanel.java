@@ -1,0 +1,151 @@
+package com.cjlu.campusdesk.ui;
+
+import com.cjlu.campusdesk.model.Category;
+import com.cjlu.campusdesk.model.Priority;
+import com.cjlu.campusdesk.model.Student;
+import com.cjlu.campusdesk.model.Ticket;
+import com.cjlu.campusdesk.service.TicketService;
+import com.cjlu.campusdesk.state.TicketStatus;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.util.List;
+
+/** Student view: raise, track and reopen tickets (FR-1, FR-2, FR-3, FR-7). */
+public final class StudentPanel extends BasePanel {
+
+    private final Student student;
+    private final JTextField titleField = new JTextField(20);
+    private final JTextField buildingField = new JTextField(12);
+    private final JTextField roomField = new JTextField(8);
+    private final JComboBox<Category> categoryBox = new JComboBox<>();
+    private final JComboBox<Priority> priorityBox = new JComboBox<>(Priority.values());
+    private final JComboBox<String> filterBox = new JComboBox<>(
+            new String[]{"All", "NEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED", "REOPENED"});
+
+    public StudentPanel(TicketService service, Student student) {
+        super(service);
+        this.student = student;
+        reloadCategories();
+        filterBox.addActionListener(e -> refresh());
+    }
+
+    private void reloadCategories() {
+        Category selected = (Category) categoryBox.getSelectedItem();
+        categoryBox.removeAllItems();
+        for (Category c : service.getCategories()) {
+            categoryBox.addItem(c);
+        }
+        if (selected != null) {
+            categoryBox.setSelectedItem(selected);
+        }
+        categoryBox.addActionListener(e -> {
+            Category c = (Category) categoryBox.getSelectedItem();
+            if (c != null) {
+                priorityBox.setSelectedItem(service.suggestPriority(c));
+            }
+        });
+        if (categoryBox.getItemCount() > 0) {
+            priorityBox.setSelectedItem(service.suggestPriority(categoryBox.getItemAt(0)));
+        }
+    }
+
+    @Override
+    protected void buildActions(JPanel actions) {
+        JPanel create = new JPanel(new GridBagLayout());
+        create.setBorder(BorderFactory.createTitledBorder("New ticket"));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(4, 4, 4, 4);
+        g.anchor = GridBagConstraints.WEST;
+        int row = 0;
+        addField(create, g, row++, "Title", titleField);
+        addField(create, g, row++, "Building", buildingField);
+        addField(create, g, row++, "Room", roomField);
+        addField(create, g, row++, "Category", categoryBox);
+        addField(create, g, row++, "Priority (suggested)", priorityBox);
+        g.gridx = 1; g.gridy = row;
+        create.add(button("Submit ticket", e -> submit()), g);
+        actions.add(create);
+
+        JPanel manage = new JPanel();
+        manage.setBorder(BorderFactory.createTitledBorder("My tickets"));
+        manage.add(new JLabel("Filter:"));
+        manage.add(filterBox);
+        manage.add(button("Add extra info", e -> addInfo()));
+        manage.add(button("Reopen", e -> reopen()));
+        manage.add(button("Work log", e -> viewWorkLog(selectedTicket())));
+        actions.add(manage);
+    }
+
+    private static void addField(JPanel p, GridBagConstraints g, int row, String label, java.awt.Component field) {
+        g.gridx = 0; g.gridy = row;
+        p.add(new JLabel(label), g);
+        g.gridx = 1; g.gridy = row;
+        p.add(field, g);
+    }
+
+    private void submit() {
+        String title = titleField.getText().trim();
+        String building = buildingField.getText().trim();
+        String room = roomField.getText().trim();
+        if (title.isEmpty() || building.isEmpty() || room.isEmpty()) {
+            UiTheme.showError(this, "Title, building and room are required.");
+            return;
+        }
+        Category cat = (Category) categoryBox.getSelectedItem();
+        Priority pri = (Priority) priorityBox.getSelectedItem();
+        final Category fcat = cat;
+        final Priority fpri = pri == null ? service.suggestPriority(cat) : pri;
+        runAction(this, v -> {
+            Ticket t = service.createTicket(student, title,
+                    "Submitted from Campus Service Desk GUI", fcat, fpri, building, room);
+            if (t.isDuplicate()) {
+                UiTheme.showInfo(this, "Ticket " + t.getTicketId()
+                        + " created, but a possible duplicate was detected (same category/building/room).");
+            } else {
+                UiTheme.showInfo(this, "Ticket " + t.getTicketId() + " created.");
+            }
+            titleField.setText("");
+        });
+    }
+
+    private void addInfo() {
+        Ticket t = selectedTicket();
+        if (t == null) {
+            return;
+        }
+        String info = JOptionPane.showInputDialog(this, "Extra information:", "Add extra info",
+                JOptionPane.QUESTION_MESSAGE);
+        if (info == null || info.trim().isEmpty()) {
+            return;
+        }
+        runAction(this, v -> service.addExtraInfo(student, t, info.trim()));
+    }
+
+    private void reopen() {
+        Ticket t = selectedTicket();
+        if (t == null) {
+            return;
+        }
+        runAction(this, v -> service.reopenTicket(student, t));
+    }
+
+    @Override
+    protected List<Ticket> loadRows() {
+        List<Ticket> all = service.queryByStudent(student);
+        String filter = (String) filterBox.getSelectedItem();
+        if (filter == null || "All".equals(filter)) {
+            return all;
+        }
+        TicketStatus wanted = TicketStatus.valueOf(filter);
+        return all.stream().filter(t -> t.getStatus() == wanted).toList();
+    }
+}
