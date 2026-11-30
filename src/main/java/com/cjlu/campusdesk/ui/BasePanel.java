@@ -37,6 +37,11 @@ public abstract class BasePanel extends JPanel implements TicketChangeListener {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(22);
         table.setFillsViewportHeight(true);
+        // Give the title column enough room instead of truncating ticket names.
+        int[] widths = {90, 240, 150, 90, 105, 100, 70, 100, 100, 130, 125};
+        for (int i = 0; i < widths.length; i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
         add(new JScrollPane(table), BorderLayout.CENTER);
     }
 

@@ -15,7 +15,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Toolkit;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
@@ -108,7 +110,15 @@ public final class LoginFrame extends JFrame {
         JFrame workspace = new JFrame("Campus Service Desk - " + u.getRole()
                 + " (" + u.getName() + ")");
         workspace.setContentPane(panel);
-        workspace.setSize(1150, 640);
+        // Use the content's preferred size but never smaller than a usable
+        // workspace, and clamp to the screen so 1024px-wide displays work
+        // without dragging or resizing.
+        workspace.setMinimumSize(new Dimension(900, 560));
+        workspace.pack();
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        Dimension size = workspace.getSize();
+        workspace.setSize(Math.min(Math.max(size.width, 900), screen.width - 40),
+                Math.min(Math.max(size.height, 560), screen.height - 80));
         workspace.setLocationRelativeTo(this);
         workspace.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         workspace.setVisible(true);

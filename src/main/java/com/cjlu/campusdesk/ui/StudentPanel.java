@@ -97,11 +97,12 @@ public final class StudentPanel extends BasePanel {
         String title = titleField.getText().trim();
         String building = buildingField.getText().trim();
         String room = roomField.getText().trim();
-        if (title.isEmpty() || building.isEmpty() || room.isEmpty()) {
-            UiTheme.showError(this, "Title, building and room are required.");
+        Category cat = (Category) categoryBox.getSelectedItem();
+        String problem = validateSubmission(title, building, room, cat);
+        if (problem != null) {
+            UiTheme.showError(this, problem);
             return;
         }
-        Category cat = (Category) categoryBox.getSelectedItem();
         Priority pri = (Priority) priorityBox.getSelectedItem();
         final Category fcat = cat;
         final Priority fpri = pri == null ? service.suggestPriority(cat) : pri;
@@ -116,6 +117,22 @@ public final class StudentPanel extends BasePanel {
             }
             titleField.setText("");
         });
+    }
+
+    /**
+     * Validates the new-ticket form before any service call. An empty category
+     * combo box previously produced a ticket with category = null, which then
+     * broke priority suggestion and rendered as "-" in the table.
+     * Package-visible so the guard can be regression-tested without a window.
+     */
+    static String validateSubmission(String title, String building, String room, Category category) {
+        if (title.isEmpty() || building.isEmpty() || room.isEmpty()) {
+            return "Title, building and room are required.";
+        }
+        if (category == null) {
+            return "Please select a ticket category first.";
+        }
+        return null;
     }
 
     private void addInfo() {
