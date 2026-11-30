@@ -55,7 +55,7 @@ actions are reported in a dialog rather than crashing the program.
 TESTS
 -----
     mvn test
-Runs 43 JUnit 4 tests against a fresh in-memory Derby database:
+Runs 44 JUnit 4 tests against a fresh in-memory Derby database:
   - TicketServiceTest (9): state machine, SLA, duplicate warning, audit log, queries
   - DaoTest (6): user/category/ticket DAO reads and writes, delete round-trips
   - UserFactoryTest (3): Factory creates all roles and is really used by the DAO
