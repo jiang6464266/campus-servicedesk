@@ -1,5 +1,6 @@
 package com.cjlu.campusdesk.persistence;
 
+import com.cjlu.campusdesk.factory.UserFactory;
 import com.cjlu.campusdesk.model.Administrator;
 import com.cjlu.campusdesk.model.MaintenanceStaff;
 import com.cjlu.campusdesk.model.Student;
@@ -111,21 +112,21 @@ public final class UserDao implements Dao<User, String> {
         }
     }
 
-    /** Reads a user row into the correct subclass (Factory-style mapping). */
+    /**
+     * Reads a user row into the correct subclass. The role-to-class decision is
+     * delegated to {@link UserFactory}, so the DAO stores no construction rules.
+     */
     private static User map(ResultSet rs) throws SQLException {
-        String id = rs.getString("USER_ID");
-        String role = rs.getString("ROLE");
-        String name = rs.getString("NAME");
-        String phone = rs.getString("PHONE");
-        return switch (role) {
-            case "Student" -> new Student(id, name, phone,
-                    nvl(rs.getString("STUDENT_ID")), nvl(rs.getString("MAJOR")));
-            case "MaintenanceStaff" -> new MaintenanceStaff(id, name, phone,
-                    nvl(rs.getString("STAFF_ID")), nvl(rs.getString("DEPARTMENT")));
-            case "Administrator" -> new Administrator(id, name, phone,
-                    rs.getInt("ADMIN_LEVEL") == 0 ? 1 : rs.getInt("ADMIN_LEVEL"));
-            default -> throw new DataAccessException("Unknown user role: " + role);
-        };
+        return UserFactory.fromDbRow(
+                rs.getString("ROLE"),
+                rs.getString("USER_ID"),
+                rs.getString("NAME"),
+                rs.getString("PHONE"),
+                nvl(rs.getString("STUDENT_ID")),
+                nvl(rs.getString("MAJOR")),
+                nvl(rs.getString("STAFF_ID")),
+                nvl(rs.getString("DEPARTMENT")),
+                rs.getInt("ADMIN_LEVEL"));
     }
 
     @Override

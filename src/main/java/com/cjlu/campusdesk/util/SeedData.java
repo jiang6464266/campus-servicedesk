@@ -1,10 +1,8 @@
 package com.cjlu.campusdesk.util;
 
-import com.cjlu.campusdesk.model.Administrator;
+import com.cjlu.campusdesk.factory.UserFactory;
 import com.cjlu.campusdesk.model.Category;
-import com.cjlu.campusdesk.model.MaintenanceStaff;
 import com.cjlu.campusdesk.model.SlaPolicy;
-import com.cjlu.campusdesk.model.Student;
 import com.cjlu.campusdesk.model.Ticket;
 import com.cjlu.campusdesk.model.User;
 
@@ -41,9 +39,12 @@ public final class SeedData {
 
     public static List<User> buildUsers() {
         List<User> users = new ArrayList<>();
-        users.add(new Student("U-STU-1", "Alice Student", "13800000001", "20240001", "Computer Science"));
-        users.add(new MaintenanceStaff("U-STF-1", "Bob Technician", "13800000002", "STF-001", "Facilities"));
-        users.add(new Administrator("U-ADM-1", "Carol Admin", "13800000003", 1));
+        users.add(UserFactory.create("Student", "U-STU-1", "Alice Student",
+                "13800000001", "20240001", "Computer Science"));
+        users.add(UserFactory.create("MaintenanceStaff", "U-STF-1", "Bob Technician",
+                "13800000002", "STF-001", "Facilities"));
+        users.add(UserFactory.create("Administrator", "U-ADM-1", "Carol Admin",
+                "13800000003", "1", ""));
         return users;
     }
 
