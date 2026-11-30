@@ -65,51 +65,56 @@ public final class DatabaseManager {
         if (schemaReady) {
             return;
         }
+        // Each DDL statement is executed independently. A previous version used
+        // one shared try/catch: if the FIRST table already existed (X0Y32), the
+        // remaining tables were silently skipped, which broke any database that
+        // had been left half-initialised by an interrupted first run.
+        createIfMissing("CREATE TABLE CATEGORIES ("
+                + "CATEGORY_ID VARCHAR(32) PRIMARY KEY, "
+                + "NAME VARCHAR(80) NOT NULL, "
+                + "DESCRIPTION VARCHAR(200), "
+                + "RESPONSE_HOURS INTEGER NOT NULL, "
+                + "RESOLVE_HOURS INTEGER NOT NULL)");
+        createIfMissing("CREATE TABLE USERS ("
+                + "USER_ID VARCHAR(32) PRIMARY KEY, "
+                + "ROLE VARCHAR(32) NOT NULL, "
+                + "NAME VARCHAR(80) NOT NULL, "
+                + "PHONE VARCHAR(40), "
+                + "STUDENT_ID VARCHAR(40), "
+                + "MAJOR VARCHAR(80), "
+                + "STAFF_ID VARCHAR(40), "
+                + "DEPARTMENT VARCHAR(80), "
+                + "ADMIN_LEVEL INTEGER)");
+        createIfMissing("CREATE TABLE TICKETS ("
+                + "TICKET_ID VARCHAR(32) PRIMARY KEY, "
+                + "TITLE VARCHAR(200) NOT NULL, "
+                + "DESCRIPTION VARCHAR(2000), "
+                + "CATEGORY_ID VARCHAR(32), "
+                + "PRIORITY VARCHAR(16) NOT NULL, "
+                + "STATUS VARCHAR(16) NOT NULL, "
+                + "BUILDING VARCHAR(80), "
+                + "ROOM VARCHAR(40), "
+                + "REPORTER_ID VARCHAR(32), "
+                + "ASSIGNEE_ID VARCHAR(32), "
+                + "CREATED_AT TIMESTAMP NOT NULL, "
+                + "IS_DUPLICATE BOOLEAN NOT NULL DEFAULT FALSE)");
+        createIfMissing("CREATE TABLE WORKLOGS ("
+                + "LOG_ID VARCHAR(64) PRIMARY KEY, "
+                + "TICKET_ID VARCHAR(32) NOT NULL, "
+                + "CONTENT VARCHAR(1000), "
+                + "ACTION VARCHAR(32), "
+                + "AUTHOR_ID VARCHAR(32), "
+                + "LOGGED_AT TIMESTAMP NOT NULL)");
+        createIfMissing("CREATE INDEX IDX_TICKETS_STATUS ON TICKETS(STATUS)");
+        schemaReady = true;
+    }
+
+    /** Runs one DDL statement; Derby's X0Y32 ("already exists") is not an error. */
+    private void createIfMissing(String ddl) throws SQLException {
         try (Connection c = getConnection(); Statement s = c.createStatement()) {
-            s.execute("CREATE TABLE CATEGORIES ("
-                    + "CATEGORY_ID VARCHAR(32) PRIMARY KEY, "
-                    + "NAME VARCHAR(80) NOT NULL, "
-                    + "DESCRIPTION VARCHAR(200), "
-                    + "RESPONSE_HOURS INTEGER NOT NULL, "
-                    + "RESOLVE_HOURS INTEGER NOT NULL)");
-            s.execute("CREATE TABLE USERS ("
-                    + "USER_ID VARCHAR(32) PRIMARY KEY, "
-                    + "ROLE VARCHAR(32) NOT NULL, "
-                    + "NAME VARCHAR(80) NOT NULL, "
-                    + "PHONE VARCHAR(40), "
-                    + "STUDENT_ID VARCHAR(40), "
-                    + "MAJOR VARCHAR(80), "
-                    + "STAFF_ID VARCHAR(40), "
-                    + "DEPARTMENT VARCHAR(80), "
-                    + "ADMIN_LEVEL INTEGER)");
-            s.execute("CREATE TABLE TICKETS ("
-                    + "TICKET_ID VARCHAR(32) PRIMARY KEY, "
-                    + "TITLE VARCHAR(200) NOT NULL, "
-                    + "DESCRIPTION VARCHAR(2000), "
-                    + "CATEGORY_ID VARCHAR(32), "
-                    + "PRIORITY VARCHAR(16) NOT NULL, "
-                    + "STATUS VARCHAR(16) NOT NULL, "
-                    + "BUILDING VARCHAR(80), "
-                    + "ROOM VARCHAR(40), "
-                    + "REPORTER_ID VARCHAR(32), "
-                    + "ASSIGNEE_ID VARCHAR(32), "
-                    + "CREATED_AT TIMESTAMP NOT NULL, "
-                    + "IS_DUPLICATE BOOLEAN NOT NULL DEFAULT FALSE)");
-            s.execute("CREATE TABLE WORKLOGS ("
-                    + "LOG_ID VARCHAR(64) PRIMARY KEY, "
-                    + "TICKET_ID VARCHAR(32) NOT NULL, "
-                    + "CONTENT VARCHAR(1000), "
-                    + "ACTION VARCHAR(32), "
-                    + "AUTHOR_ID VARCHAR(32), "
-                    + "LOGGED_AT TIMESTAMP NOT NULL)");
-            s.execute("CREATE INDEX IDX_TICKETS_STATUS ON TICKETS(STATUS)");
-            schemaReady = true;
+            s.execute(ddl);
         } catch (SQLException e) {
-            // Derby reports X0Y32 when a table already exists. Treat that as
-            // success so repeated launches never fail.
-            if ("X0Y32".equals(e.getSQLState())) {
-                schemaReady = true;
-            } else {
+            if (!"X0Y32".equals(e.getSQLState())) {
                 throw e;
             }
         }
