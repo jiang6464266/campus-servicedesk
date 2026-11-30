@@ -38,7 +38,15 @@ public abstract class BasePanel extends JPanel implements TicketChangeListener {
         table.setRowHeight(22);
         table.setFillsViewportHeight(true);
         add(new JScrollPane(table), BorderLayout.CENTER);
+    }
 
+    /**
+     * Finishes construction. Called at the END of each concrete constructor,
+     * after the subclass fields (filters, input boxes) exist. Doing this work
+     * in the super constructor would call buildActions()/loadRows() before Java
+     * has initialised subclass fields, causing a NullPointerException.
+     */
+    protected final void init() {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
         actions.setBorder(BorderFactory.createTitledBorder("Actions"));
         buildActions(actions);

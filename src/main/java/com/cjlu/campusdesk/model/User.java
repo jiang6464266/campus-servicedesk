@@ -30,4 +30,10 @@ public abstract class User {
 
     /** Role is expressed by the concrete subclass, not a field. */
     public abstract String getRole();
+
+    /** Swing combo boxes (login, assign-to-staff) render this label. */
+    @Override
+    public String toString() {
+        return name + " (" + getRole() + ")";
+    }
 }

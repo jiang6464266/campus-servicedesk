@@ -39,4 +39,10 @@ public class Category {
     public void addPolicy(SlaPolicy policy) {
         policies.add(policy);
     }
+
+    /** Swing category combo boxes render this label instead of an object id. */
+    @Override
+    public String toString() {
+        return name;
+    }
 }

@@ -23,6 +23,7 @@ public final class StaffPanel extends BasePanel {
         super(service);
         this.staff = staff;
         filterBox.addActionListener(e -> refresh());
+        init();
     }
 
     @Override

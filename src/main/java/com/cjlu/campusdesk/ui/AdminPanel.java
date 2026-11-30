@@ -30,6 +30,7 @@ public final class AdminPanel extends BasePanel {
     public AdminPanel(TicketService service, Administrator admin) {
         super(service);
         this.admin = admin;
+        init();
     }
 
     @Override

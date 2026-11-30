@@ -36,6 +36,7 @@ public final class StudentPanel extends BasePanel {
         this.student = student;
         reloadCategories();
         filterBox.addActionListener(e -> refresh());
+        init();
     }
 
     private void reloadCategories() {
