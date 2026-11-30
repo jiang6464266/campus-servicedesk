@@ -68,6 +68,11 @@ public abstract class BasePanel extends JPanel implements TicketChangeListener {
         tableModel.setRows(loadRows());
     }
 
+    /** Called when the role window closes: stop receiving service notifications. */
+    public final void detach() {
+        service.removeListener(this);
+    }
+
     protected Ticket selectedTicket() {
         int row = table.getSelectedRow();
         if (row < 0) {

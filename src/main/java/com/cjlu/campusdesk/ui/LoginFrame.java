@@ -94,7 +94,7 @@ public final class LoginFrame extends JFrame {
             UiTheme.showError(this, "No account available. Restart the app to reseed data.");
             return;
         }
-        JPanel panel;
+        BasePanel panel;
         if (u instanceof Student s) {
             panel = new StudentPanel(service, s);
         } else if (u instanceof MaintenanceStaff st) {
@@ -113,10 +113,11 @@ public final class LoginFrame extends JFrame {
         workspace.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         workspace.setVisible(true);
         setVisible(false);
-        // When the workspace closes, bring the login back so another role can be tried.
+        // When the workspace closes, unregister its observer and bring login back.
         workspace.addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowClosed(java.awt.event.WindowEvent e) {
+                panel.detach();
                 reloadUsers();
                 setVisible(true);
             }

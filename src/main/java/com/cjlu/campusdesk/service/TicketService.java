@@ -59,7 +59,14 @@ public class TicketService {
     // --- Observer support ---
 
     public void addListener(TicketChangeListener l) {
-        listeners.add(l);
+        if (l != null && !listeners.contains(l)) {
+            listeners.add(l);
+        }
+    }
+
+    /** Panels unregister when their window closes, so repeated logins do not leak listeners. */
+    public void removeListener(TicketChangeListener l) {
+        listeners.remove(l);
     }
 
     private void fireChanged() {
