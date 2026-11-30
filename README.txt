@@ -55,10 +55,11 @@ actions are reported in a dialog rather than crashing the program.
 TESTS
 -----
     mvn test
-Runs 18 JUnit 4 tests against a fresh in-memory Derby database:
+Runs 20 JUnit 4 tests against a fresh in-memory Derby database:
   - TicketServiceTest (9): state machine, SLA, duplicate warning, audit log, queries
   - DaoTest (6): user/category/ticket DAO reads and writes, delete round-trips
   - UserFactoryTest (3): Factory creates all roles and is really used by the DAO
+  - ObserverTest (2): listeners fire, detach cleanly and never register twice
 
 
 ARCHITECTURE (MVC-style layering)
