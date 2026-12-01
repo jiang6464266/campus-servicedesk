@@ -47,7 +47,8 @@ WHAT EACH ROLE CAN DO
 Student:      create a ticket (priority is suggested from the category),
               filter own tickets by status, search them by keyword, add extra
               info, reopen, view work log.
-Staff:        see the open queue, claim, start work, resolve, view work log.
+Staff:        see the open queue, claim, start work, add a repair note (only the
+              assigned technician, only while the job is open), resolve, view work log.
 Administrator:assign/reassign tickets, close, reopen any, manage categories
               (with SLA hours) and delete users.
 
@@ -64,8 +65,8 @@ the program. Double-clicking a row opens its work log.
 TESTS
 -----
     mvn test
-Runs 44 JUnit 4 tests against a fresh in-memory Derby database:
-  - TicketServiceTest (9): state machine, SLA, duplicate warning, audit log, queries
+Runs 47 JUnit 4 tests against a fresh in-memory Derby database:
+  - TicketServiceTest (12): state machine, SLA, duplicate warning, audit log, queries, repair note
   - DaoTest (6): user/category/ticket DAO reads and writes, delete round-trips
   - UserFactoryTest (3): Factory creates all roles and is really used by the DAO
   - ObserverTest (2): listeners fire, detach cleanly and never register twice
