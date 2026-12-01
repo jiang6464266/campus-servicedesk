@@ -39,17 +39,26 @@ public final class StaffPanel extends BasePanel {
         p.add(filterBox);
         claimButton = button("Claim", e -> {
             Ticket t = selectedTicket();
-            if (t != null) runAction(this, v -> service.claimTicket(staff, t));
+            if (t != null) {
+                runAction(this, v -> service.claimTicket(staff, t));
+                followTicket(t);
+            }
         });
         p.add(claimButton);
         startButton = button("Start work", e -> {
             Ticket t = selectedTicket();
-            if (t != null) runAction(this, v -> service.startProgress(staff, t));
+            if (t != null) {
+                runAction(this, v -> service.startProgress(staff, t));
+                followTicket(t);
+            }
         });
         p.add(startButton);
         resolveButton = button("Resolve", e -> {
             Ticket t = selectedTicket();
-            if (t != null) runAction(this, v -> service.resolveTicket(staff, t));
+            if (t != null) {
+                runAction(this, v -> service.resolveTicket(staff, t));
+                followTicket(t);
+            }
         });
         p.add(resolveButton);
         workLogButton = button("Work log", e -> viewWorkLog(selectedTicket()));
@@ -71,6 +80,30 @@ public final class StaffPanel extends BasePanel {
         workLogButton.setEnabled(t != null);
     }
 
+    /**
+     * After a state change the ticket may no longer match the current filter
+     * (a claimed ticket leaves the "Open queue"). Instead of dropping the
+     * selection and making the technician guess which filter to pick next, the
+     * filter follows the ticket so the next legal action stays available.
+     */
+    private void followTicket(Ticket t) {
+        if (t == null) {
+            return;
+        }
+        String f = (String) filterBox.getSelectedItem();
+        boolean visible;
+        if (f == null || "All".equals(f)) {
+            visible = true;
+        } else if ("Open queue".equals(f)) {
+            visible = t.getStatus() == TicketStatus.NEW || t.getStatus() == TicketStatus.REOPENED;
+        } else {
+            visible = t.getStatus().name().equals(f);
+        }
+        if (!visible) {
+            filterBox.setSelectedItem(t.getStatus().name());
+        }
+    }
+
     @Override
     protected List<Ticket> loadRows() {
         List<Ticket> all = service.findAllTickets();
@@ -88,3 +121,4 @@ public final class StaffPanel extends BasePanel {
         return all.stream().filter(t -> t.getStatus() == wanted).toList();
     }
 }
+
