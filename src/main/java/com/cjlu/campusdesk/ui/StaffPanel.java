@@ -6,6 +6,7 @@ import com.cjlu.campusdesk.service.TicketService;
 import com.cjlu.campusdesk.state.TicketStatus;
 
 import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -18,6 +19,10 @@ public final class StaffPanel extends BasePanel {
     private final MaintenanceStaff staff;
     private final JComboBox<String> filterBox = new JComboBox<>(
             new String[]{"Open queue", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED", "REOPENED", "All"});
+    private JButton claimButton;
+    private JButton startButton;
+    private JButton resolveButton;
+    private JButton workLogButton;
 
     public StaffPanel(TicketService service, MaintenanceStaff staff) {
         super(service);
@@ -32,20 +37,38 @@ public final class StaffPanel extends BasePanel {
         p.setBorder(BorderFactory.createTitledBorder("Repair workflow"));
         p.add(new JLabel("Filter:"));
         p.add(filterBox);
-        p.add(button("Claim", e -> {
+        claimButton = button("Claim", e -> {
             Ticket t = selectedTicket();
             if (t != null) runAction(this, v -> service.claimTicket(staff, t));
-        }));
-        p.add(button("Start work", e -> {
+        });
+        p.add(claimButton);
+        startButton = button("Start work", e -> {
             Ticket t = selectedTicket();
             if (t != null) runAction(this, v -> service.startProgress(staff, t));
-        }));
-        p.add(button("Resolve", e -> {
+        });
+        p.add(startButton);
+        resolveButton = button("Resolve", e -> {
             Ticket t = selectedTicket();
             if (t != null) runAction(this, v -> service.resolveTicket(staff, t));
-        }));
-        p.add(button("Work log", e -> viewWorkLog(selectedTicket())));
+        });
+        p.add(resolveButton);
+        workLogButton = button("Work log", e -> viewWorkLog(selectedTicket()));
+        p.add(workLogButton);
         actions.add(p);
+    }
+
+    /**
+     * Mirrors the state machine: Claim only for NEW/REOPENED, Start work only for
+     * ASSIGNED, Resolve only for IN_PROGRESS. The service still re-checks, so a
+     * stale click cannot corrupt the lifecycle.
+     */
+    @Override
+    protected void updateActionStates() {
+        Ticket t = selectedOrNull();
+        enableFor(claimButton, t, TicketStatus.NEW, TicketStatus.REOPENED);
+        enableFor(startButton, t, TicketStatus.ASSIGNED);
+        enableFor(resolveButton, t, TicketStatus.IN_PROGRESS);
+        workLogButton.setEnabled(t != null);
     }
 
     @Override

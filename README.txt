@@ -48,8 +48,12 @@ Staff:        see the open queue, claim, start work, resolve, view work log.
 Administrator:assign/reassign tickets, close, reopen any, manage categories
               (with SLA hours) and delete users.
 
-The ticket table shows status and an SLA / duplicate indicator. All invalid
-actions are reported in a dialog rather than crashing the program.
+The ticket table shows status and an SLA / duplicate indicator. Action buttons
+follow the selected ticket's state (Claim only for NEW/REOPENED, Start work only
+for ASSIGNED, Resolve only for IN_PROGRESS, Close only for RESOLVED, and so on),
+so the GUI never offers a step the state machine would reject. Closing a ticket
+and deleting a category or a user ask for confirmation first; any remaining
+invalid input is reported in a dialog rather than crashing the program.
 
 
 TESTS

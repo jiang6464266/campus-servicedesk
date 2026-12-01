@@ -30,6 +30,9 @@ public final class StudentPanel extends BasePanel {
     private final JComboBox<Priority> priorityBox = new JComboBox<>(Priority.values());
     private final JComboBox<String> filterBox = new JComboBox<>(
             new String[]{"All", "NEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED", "REOPENED"});
+    private JButton addInfoButton;
+    private JButton reopenButton;
+    private JButton workLogButton;
 
     public StudentPanel(TicketService service, Student student) {
         super(service);
@@ -80,10 +83,25 @@ public final class StudentPanel extends BasePanel {
         manage.setBorder(BorderFactory.createTitledBorder("My tickets"));
         manage.add(new JLabel("Filter:"));
         manage.add(filterBox);
-        manage.add(button("Add extra info", e -> addInfo()));
-        manage.add(button("Reopen", e -> reopen()));
-        manage.add(button("Work log", e -> viewWorkLog(selectedTicket())));
+        addInfoButton = button("Add extra info", e -> addInfo());
+        manage.add(addInfoButton);
+        reopenButton = button("Reopen", e -> reopen());
+        manage.add(reopenButton);
+        workLogButton = button("Work log", e -> viewWorkLog(selectedTicket()));
+        manage.add(workLogButton);
         actions.add(manage);
+    }
+
+    /**
+     * A closed ticket is immutable, so "Add extra info" is switched off once it
+     * is CLOSED; "Reopen" appears only for a RESOLVED or CLOSED ticket.
+     */
+    @Override
+    protected void updateActionStates() {
+        Ticket t = selectedOrNull();
+        addInfoButton.setEnabled(t != null && t.isOpen());
+        enableFor(reopenButton, t, TicketStatus.RESOLVED, TicketStatus.CLOSED);
+        workLogButton.setEnabled(t != null);
     }
 
     private static void addField(JPanel p, GridBagConstraints g, int row, String label, java.awt.Component field) {

@@ -3,6 +3,7 @@ package com.cjlu.campusdesk.ui;
 import com.cjlu.campusdesk.model.Ticket;
 import com.cjlu.campusdesk.observer.TicketChangeListener;
 import com.cjlu.campusdesk.service.TicketService;
+import com.cjlu.campusdesk.state.TicketStatus;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -57,12 +58,26 @@ public abstract class BasePanel extends JPanel implements TicketChangeListener {
         buildActions(actions);
         add(actions, BorderLayout.SOUTH);
 
+        // Button availability follows the selected row, so a role can only press
+        // an action that the state machine would actually accept.
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                updateActionStates();
+            }
+        });
+
         service.addListener(this);
         refresh();
     }
 
     /** Concrete panels add their buttons here. */
     protected abstract void buildActions(JPanel actions);
+
+    /**
+     * Enables or disables the panel's action buttons from the currently selected
+     * ticket. Called whenever the selection or the data changes.
+     */
+    protected abstract void updateActionStates();
 
     /** Concrete panels decide which tickets to show. */
     protected abstract java.util.List<Ticket> loadRows();
@@ -78,7 +93,28 @@ public abstract class BasePanel extends JPanel implements TicketChangeListener {
     }
 
     public final void refresh() {
+        String keep = selectedTicketId();
         tableModel.setRows(loadRows());
+        restoreSelection(keep);
+        updateActionStates();
+    }
+
+    /** Remembers the selected ticket so a refresh does not discard the selection. */
+    private String selectedTicketId() {
+        int row = table.getSelectedRow();
+        return row < 0 ? null : tableModel.getTicketAt(row).getTicketId();
+    }
+
+    private void restoreSelection(String ticketId) {
+        if (ticketId == null) {
+            return;
+        }
+        for (int i = 0; i < tableModel.getRowCount(); i++) {
+            if (ticketId.equals(tableModel.getTicketAt(i).getTicketId())) {
+                table.setRowSelectionInterval(i, i);
+                return;
+            }
+        }
     }
 
     /** Called when the role window closes: stop receiving service notifications. */
@@ -86,13 +122,40 @@ public abstract class BasePanel extends JPanel implements TicketChangeListener {
         service.removeListener(this);
     }
 
-    protected Ticket selectedTicket() {
+    /** Selected ticket or null; never shows a dialog (used by the enable/disable logic). */
+    protected Ticket selectedOrNull() {
         int row = table.getSelectedRow();
-        if (row < 0) {
+        return row < 0 ? null : tableModel.getTicketAt(row);
+    }
+
+    protected Ticket selectedTicket() {
+        Ticket t = selectedOrNull();
+        if (t == null) {
             UiTheme.showInfo(this, "Please select a ticket in the table first.");
-            return null;
         }
-        return tableModel.getTicketAt(row);
+        return t;
+    }
+
+    /**
+     * Enables {@code action} only while the selected ticket is in one of the
+     * allowed states; keeps the buttons in step with the state machine (e.g.
+     * Close is unreachable until the ticket is RESOLVED).
+     */
+    protected static void enableFor(JButton action, Ticket selected, TicketStatus... allowed) {
+        if (action == null) {
+            return;
+        }
+        boolean on = selected != null;
+        if (on) {
+            on = false;
+            for (TicketStatus s : allowed) {
+                if (selected.getStatus() == s) {
+                    on = true;
+                    break;
+                }
+            }
+        }
+        action.setEnabled(on);
     }
 
     /** Runs an action and converts business-rule / DB failures into a clean dialog. */

@@ -6,9 +6,11 @@ import com.cjlu.campusdesk.model.MaintenanceStaff;
 import com.cjlu.campusdesk.model.Ticket;
 import com.cjlu.campusdesk.model.User;
 import com.cjlu.campusdesk.service.TicketService;
+import com.cjlu.campusdesk.state.TicketStatus;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -26,6 +28,11 @@ import java.util.List;
 public final class AdminPanel extends BasePanel {
 
     private final Administrator admin;
+    private JButton assignButton;
+    private JButton reassignButton;
+    private JButton closeButton;
+    private JButton reopenButton;
+    private JButton workLogButton;
 
     public AdminPanel(TicketService service, Administrator admin) {
         super(service);
@@ -37,17 +44,25 @@ public final class AdminPanel extends BasePanel {
     protected void buildActions(JPanel actions) {
         JPanel ticket = new JPanel(new FlowLayout(FlowLayout.LEFT));
         ticket.setBorder(BorderFactory.createTitledBorder("Ticket administration"));
-        ticket.add(button("Assign to staff", e -> assign()));
-        ticket.add(button("Reassign", e -> reassign()));
-        ticket.add(button("Close", e -> {
+        assignButton = button("Assign to staff", e -> assign());
+        ticket.add(assignButton);
+        reassignButton = button("Reassign", e -> reassign());
+        ticket.add(reassignButton);
+        closeButton = button("Close", e -> {
             Ticket t = selectedTicket();
-            if (t != null) runAction(this, v -> service.closeTicket(admin, t));
-        }));
-        ticket.add(button("Reopen any", e -> {
+            if (t != null && UiTheme.confirm(this, "Close ticket " + t.getTicketId()
+                    + " (" + t.getTitle() + ")?\n\nA closed ticket can only be reopened afterwards.")) {
+                runAction(this, v -> service.closeTicket(admin, t));
+            }
+        });
+        ticket.add(closeButton);
+        reopenButton = button("Reopen any", e -> {
             Ticket t = selectedTicket();
             if (t != null) runAction(this, v -> service.reopenTicket(admin, t));
-        }));
-        ticket.add(button("Work log", e -> viewWorkLog(selectedTicket())));
+        });
+        ticket.add(reopenButton);
+        workLogButton = button("Work log", e -> viewWorkLog(selectedTicket()));
+        ticket.add(workLogButton);
         actions.add(ticket);
 
         JPanel data = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -55,6 +70,17 @@ public final class AdminPanel extends BasePanel {
         data.add(button("Categories", e -> manageCategories()));
         data.add(button("Users", e -> manageUsers()));
         actions.add(data);
+    }
+
+    /** Assign only for NEW/REOPENED, reassign only mid-lifecycle, close only when RESOLVED. */
+    @Override
+    protected void updateActionStates() {
+        Ticket t = selectedOrNull();
+        enableFor(assignButton, t, TicketStatus.NEW, TicketStatus.REOPENED);
+        enableFor(reassignButton, t, TicketStatus.ASSIGNED, TicketStatus.IN_PROGRESS);
+        enableFor(closeButton, t, TicketStatus.RESOLVED);
+        enableFor(reopenButton, t, TicketStatus.RESOLVED, TicketStatus.CLOSED);
+        workLogButton.setEnabled(t != null);
     }
 
     private MaintenanceStaff chooseStaff() {
@@ -129,6 +155,10 @@ public final class AdminPanel extends BasePanel {
                         UiTheme.showError(this, "Category is referenced by a ticket and cannot be deleted.");
                         continue;
                     }
+                    if (!UiTheme.confirm(this, "Delete category \"" + c.getName() + "\" ("
+                            + c.getCategoryId() + ")?\n\nIt will disappear from every category drop-down.")) {
+                        continue;
+                    }
                     service.deleteCategory(c.getCategoryId());
                 }
                 model.clear();
@@ -162,6 +192,9 @@ public final class AdminPanel extends BasePanel {
             String id = selected.split(" \\| ")[0];
             if (id.equals(admin.getUserId())) {
                 UiTheme.showError(this, "You cannot delete the currently logged-in administrator.");
+                continue;
+            }
+            if (!UiTheme.confirm(this, "Delete user " + id + "?\n\nThis cannot be undone.")) {
                 continue;
             }
             try {

@@ -36,4 +36,15 @@ public final class UiTheme {
         javax.swing.JOptionPane.showMessageDialog(parent, message, "Information",
                 javax.swing.JOptionPane.INFORMATION_MESSAGE);
     }
+
+    /**
+     * Asks the user to confirm an irreversible action (close a ticket, delete a
+     * category or a user). Returns true only on an explicit "Yes".
+     */
+    public static boolean confirm(java.awt.Component parent, String message) {
+        int answer = javax.swing.JOptionPane.showConfirmDialog(parent, message,
+                "Please confirm", javax.swing.JOptionPane.YES_NO_OPTION,
+                javax.swing.JOptionPane.WARNING_MESSAGE);
+        return answer == javax.swing.JOptionPane.YES_OPTION;
+    }
 }
