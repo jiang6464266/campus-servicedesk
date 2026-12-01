@@ -21,6 +21,7 @@ public final class StaffPanel extends BasePanel {
             new String[]{"Open queue", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED", "REOPENED", "All"});
     private JButton claimButton;
     private JButton startButton;
+    private JButton noteButton;
     private JButton resolveButton;
     private JButton workLogButton;
 
@@ -53,6 +54,18 @@ public final class StaffPanel extends BasePanel {
             }
         });
         p.add(startButton);
+        noteButton = button("Add note", e -> {
+            Ticket t = selectedTicket();
+            if (t != null) {
+                String note = javax.swing.JOptionPane.showInputDialog(this,
+                        "Repair note for " + t.getTicketId() + ":", "Add note",
+                        javax.swing.JOptionPane.QUESTION_MESSAGE);
+                if (note != null && !note.isBlank()) {
+                    runAction(this, v -> service.addRepairNote(staff, t, note));
+                }
+            }
+        });
+        p.add(noteButton);
         resolveButton = button("Resolve", e -> {
             Ticket t = selectedTicket();
             if (t != null) {
@@ -69,7 +82,9 @@ public final class StaffPanel extends BasePanel {
     /**
      * Mirrors the state machine: Claim only for NEW/REOPENED, Start work only for
      * ASSIGNED, Resolve only for IN_PROGRESS. The service still re-checks, so a
-     * stale click cannot corrupt the lifecycle.
+     * stale click cannot corrupt the lifecycle. A repair note only makes sense
+     * while the ticket is somebody's work: it is enabled for the assignee alone,
+     * and only in ASSIGNED / IN_PROGRESS.
      */
     @Override
     protected void updateActionStates() {
@@ -77,6 +92,10 @@ public final class StaffPanel extends BasePanel {
         enableFor(claimButton, t, TicketStatus.NEW, TicketStatus.REOPENED);
         enableFor(startButton, t, TicketStatus.ASSIGNED);
         enableFor(resolveButton, t, TicketStatus.IN_PROGRESS);
+        noteButton.setEnabled(t != null
+                && staff.getUserId().equals(t.getAssigneeId())
+                && (t.getStatus() == TicketStatus.ASSIGNED
+                    || t.getStatus() == TicketStatus.IN_PROGRESS));
         workLogButton.setEnabled(t != null);
     }
 

@@ -276,6 +276,32 @@ public class TicketService {
         fireChanged();
     }
 
+    /**
+     * FR-11: the technician doing the repair records what was actually done.
+     *
+     * <p>This is an audit entry, not a transition, so the state machine is untouched:
+     * the note only becomes legal once the ticket is somebody's work, which is why
+     * NEW (nobody owns it yet) and RESOLVED / CLOSED (work already finished) are
+     * rejected. Only the assignee may write it, matching BR-2.
+     */
+    public void addRepairNote(MaintenanceStaff staff, Ticket ticket, String note) {
+        if (note == null || note.isBlank()) {
+            throw new IllegalArgumentException("A repair note cannot be empty.");
+        }
+        if (!staff.getUserId().equals(ticket.getAssigneeId())) {
+            throw new IllegalStateException(
+                    "Only the assigned technician can add a repair note to " + ticket.getTicketId() + ".");
+        }
+        TicketStatus st = ticket.getStatus();
+        if (st != TicketStatus.ASSIGNED && st != TicketStatus.IN_PROGRESS) {
+            throw new IllegalStateException(
+                    "A repair note can only be added while the ticket is ASSIGNED or IN_PROGRESS, current=" + st);
+        }
+        addLog(ticket, "NOTE", staff.getUserId(), note.trim());
+        persist(ticket);
+        fireChanged();
+    }
+
     // --- Queries ---
 
     public List<Ticket> queryByStudent(Student student) {

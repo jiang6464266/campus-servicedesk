@@ -134,4 +134,41 @@ public class TicketServiceTest {
         assertEquals(t1.getTicketId(), news.get(0).getTicketId());
         assertEquals(1, service.findByStatus(TicketStatus.ASSIGNED).size());
     }
+
+    @Test
+    public void addRepairNote_appendsNoteToAuditTrail() {
+        Ticket t = service.createTicket(student, "Printer jam", "Paper stuck",
+                network, Priority.HIGH, "Library", "204");
+        service.claimTicket(staff, t);
+        service.startProgress(staff, t);
+        service.addRepairNote(staff, t, "Cleared paper path, replaced the pickup roller.");
+        // The note is an audit entry, not a transition: status must not move.
+        assertEquals(TicketStatus.IN_PROGRESS, t.getStatus());
+        Ticket reloaded = service.findById(t.getTicketId());
+        assertEquals("claim + start + note = 3 entries", 3, reloaded.getWorkLogs().size());
+        assertTrue("the note must survive a round trip to Derby",
+                reloaded.getWorkLogs().stream()
+                        .anyMatch(w -> "NOTE".equals(w.getAction())
+                                && w.getContent().contains("pickup roller")));
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void addRepairNote_rejectedForOtherTechnician() {
+        Ticket t = service.createTicket(student, "Printer jam", "Paper stuck",
+                network, Priority.HIGH, "Library", "204");
+        service.claimTicket(staff, t);
+        MaintenanceStaff other = new MaintenanceStaff("U-STF-9", "Other Tech", "555",
+                "S9", "Repairs");
+        service.addRepairNote(other, t, "I did this job instead."); // not the assignee
+    }
+
+    @Test(expected = IllegalStateException.class)
+    public void addRepairNote_rejectedOnceResolved() {
+        Ticket t = service.createTicket(student, "Printer jam", "Paper stuck",
+                network, Priority.HIGH, "Library", "204");
+        service.claimTicket(staff, t);
+        service.startProgress(staff, t);
+        service.resolveTicket(staff, t);
+        service.addRepairNote(staff, t, "Too late to note anything."); // work already finished
+    }
 }
