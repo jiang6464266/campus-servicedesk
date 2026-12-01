@@ -43,17 +43,20 @@ You can close a role window to return to login and switch roles.
 WHAT EACH ROLE CAN DO
 ---------------------
 Student:      create a ticket (priority is suggested from the category),
-              filter/search own tickets, add extra info, reopen, view work log.
+              filter own tickets by status, search them by keyword, add extra
+              info, reopen, view work log.
 Staff:        see the open queue, claim, start work, resolve, view work log.
 Administrator:assign/reassign tickets, close, reopen any, manage categories
               (with SLA hours) and delete users.
 
-The ticket table shows status and an SLA / duplicate indicator. Action buttons
-follow the selected ticket's state (Claim only for NEW/REOPENED, Start work only
-for ASSIGNED, Resolve only for IN_PROGRESS, Close only for RESOLVED, and so on),
-so the GUI never offers a step the state machine would reject. Closing a ticket
-and deleting a category or a user ask for confirmation first; any remaining
-invalid input is reported in a dialog rather than crashing the program.
+The ticket table has a Flags column that shows "duplicate" (BR-7) and
+"SLA breach" (FR-12) next to an open ticket, and "closed" once it is CLOSED.
+Action buttons follow the selected ticket's state (Claim only for NEW/REOPENED,
+Start work only for ASSIGNED, Resolve only for IN_PROGRESS, Close only for
+RESOLVED, and so on), so the GUI never offers a step the state machine would
+reject. Closing a ticket and deleting a category or a user ask for confirmation
+first; any remaining invalid input is reported in a dialog rather than crashing
+the program. Double-clicking a row opens its work log.
 
 
 TESTS
@@ -64,6 +67,9 @@ Runs 44 JUnit 4 tests against a fresh in-memory Derby database:
   - DaoTest (6): user/category/ticket DAO reads and writes, delete round-trips
   - UserFactoryTest (3): Factory creates all roles and is really used by the DAO
   - ObserverTest (2): listeners fire, detach cleanly and never register twice
+  - EdgeCaseTest (20): boundaries, illegal transitions, blank input, persistence
+  - PanelConstructionTest (3): panels build, and buttons follow the ticket state
+  - SubmissionValidationTest (1): the new-ticket form guard rejects blank fields
 
 
 ARCHITECTURE (MVC-style layering)

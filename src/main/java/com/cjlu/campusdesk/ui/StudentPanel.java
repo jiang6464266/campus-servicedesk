@@ -30,6 +30,7 @@ public final class StudentPanel extends BasePanel {
     private final JComboBox<Priority> priorityBox = new JComboBox<>(Priority.values());
     private final JComboBox<String> filterBox = new JComboBox<>(
             new String[]{"All", "NEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED", "REOPENED"});
+    private final JTextField searchField = new JTextField(10);
     private JButton addInfoButton;
     private JButton reopenButton;
     private JButton workLogButton;
@@ -40,6 +41,24 @@ public final class StudentPanel extends BasePanel {
         reloadCategories();
         filterBox.addActionListener(e -> refresh());
         init();
+        // Live keyword filter: no need to press a button, the list narrows as the
+        // student types (e.g. "wifi" or "Lab").
+        searchField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                refresh();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                refresh();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                refresh();
+            }
+        });
     }
 
     private void reloadCategories() {
@@ -83,6 +102,8 @@ public final class StudentPanel extends BasePanel {
         manage.setBorder(BorderFactory.createTitledBorder("My tickets"));
         manage.add(new JLabel("Filter:"));
         manage.add(filterBox);
+        manage.add(new JLabel("Search:"));
+        manage.add(searchField);
         addInfoButton = button("Add extra info", e -> addInfo());
         manage.add(addInfoButton);
         reopenButton = button("Reopen", e -> reopen());
@@ -178,10 +199,22 @@ public final class StudentPanel extends BasePanel {
     protected List<Ticket> loadRows() {
         List<Ticket> all = service.queryByStudent(student);
         String filter = (String) filterBox.getSelectedItem();
-        if (filter == null || "All".equals(filter)) {
+        if (filter != null && !"All".equals(filter)) {
+            TicketStatus wanted = TicketStatus.valueOf(filter);
+            all = all.stream().filter(t -> t.getStatus() == wanted).toList();
+        }
+        String q = searchField.getText().trim().toLowerCase();
+        if (q.isEmpty()) {
             return all;
         }
-        TicketStatus wanted = TicketStatus.valueOf(filter);
-        return all.stream().filter(t -> t.getStatus() == wanted).toList();
+        return all.stream().filter(t -> matches(t, q)).toList();
+    }
+
+    /** Keyword match over the fields a student is likely to remember. */
+    private static boolean matches(Ticket t, String q) {
+        String haystack = t.getTicketId() + " " + t.getTitle() + " " + t.getBuilding() + " "
+                + t.getRoom() + " " + (t.getCategory() == null ? "" : t.getCategory().getName())
+                + " " + t.getDescription();
+        return haystack.toLowerCase().contains(q);
     }
 }

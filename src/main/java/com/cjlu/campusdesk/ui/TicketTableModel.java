@@ -1,5 +1,6 @@
 package com.cjlu.campusdesk.ui;
 
+import com.cjlu.campusdesk.model.SlaPolicy;
 import com.cjlu.campusdesk.model.Ticket;
 import com.cjlu.campusdesk.state.TicketStatus;
 
@@ -13,7 +14,7 @@ public final class TicketTableModel extends AbstractTableModel {
 
     private static final String[] COLS = {
             "ID", "Title", "Category", "Priority", "Status", "Building", "Room",
-            "Reporter", "Assignee", "Created", "SLA"
+            "Reporter", "Assignee", "Created", "Flags"
     };
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
@@ -60,15 +61,38 @@ public final class TicketTableModel extends AbstractTableModel {
             case 7 -> t.getReporterId();
             case 8 -> t.getAssigneeId() == null ? "-" : t.getAssigneeId();
             case 9 -> t.getCreatedAt().format(FMT);
-            case 10 -> statusLabel(t);
+            case 10 -> flags(t);
             default -> "";
         };
     }
 
-    private String statusLabel(Ticket t) {
+    /**
+     * One short flag column instead of a vague "SLA" cell: a CLOSED ticket shows
+     * "closed", otherwise the cell lists the duplicate warning (BR-7) and whether
+     * the category's resolve deadline has already passed (FR-12).
+     */
+    private String flags(Ticket t) {
         if (t.getStatus() == TicketStatus.CLOSED) {
             return "closed";
         }
-        return t.isDuplicate() ? "possible duplicate" : "normal";
+        StringBuilder sb = new StringBuilder();
+        if (t.isDuplicate()) {
+            sb.append("duplicate");
+        }
+        SlaPolicy policy = resolvePolicy(t);
+        if (policy != null && policy.isResolveBreached(t.getCreatedAt())) {
+            if (sb.length() > 0) {
+                sb.append(" + ");
+            }
+            sb.append("SLA breach");
+        }
+        return sb.length() == 0 ? "ok" : sb.toString();
+    }
+
+    private SlaPolicy resolvePolicy(Ticket t) {
+        if (t.getCategory() == null || t.getCategory().getPolicies().isEmpty()) {
+            return null;
+        }
+        return t.getCategory().getPolicies().get(0);
     }
 }

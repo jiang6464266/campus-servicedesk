@@ -38,8 +38,11 @@ public abstract class BasePanel extends JPanel implements TicketChangeListener {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(22);
         table.setFillsViewportHeight(true);
-        // Give the title column enough room instead of truncating ticket names.
-        int[] widths = {90, 240, 150, 90, 105, 100, 70, 100, 100, 130, 125};
+        table.setShowGrid(true);
+        table.setGridColor(new java.awt.Color(0xC8, 0xC8, 0xC8));
+        // Column widths are chosen so all eleven columns (including the Flags
+        // column) fit inside the 1150px workspace without a horizontal scrollbar.
+        int[] widths = {80, 205, 130, 70, 100, 95, 55, 85, 85, 110, 115};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -63,6 +66,16 @@ public abstract class BasePanel extends JPanel implements TicketChangeListener {
         table.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 updateActionStates();
+            }
+        });
+        // Double-clicking a row opens its work log, so the history of a ticket is
+        // one gesture away instead of a separate button press.
+        table.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    viewWorkLog(selectedOrNull());
+                }
             }
         });
 
