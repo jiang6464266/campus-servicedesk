@@ -24,7 +24,9 @@ The fat JAR bundles Derby, so no libraries need to be added manually and
 NO database service is started - Derby runs in EMBEDDED mode inside the app.
 
 On first launch the app creates ./data/campusdb (Derby embedded), builds the
-schema and seeds three accounts, four categories and one sample ticket.
+schema and seeds three accounts, four categories and a five-ticket backlog that
+covers the whole lifecycle (NEW, IN_PROGRESS, RESOLVED, REOPENED, CLOSED) so the
+state-driven buttons and the Flags column are visible straight away.
 Delete the ./data folder to reset to the seeded state.
 
 

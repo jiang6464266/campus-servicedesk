@@ -52,7 +52,7 @@ public final class Main {
         LoginFrame.launch(service);
     }
 
-    /** Seeds categories, users and one sample ticket only on the very first run. */
+    /** Seeds categories, users and a small demo backlog only on the very first run. */
     private static void seedIfNeeded(CategoryDao categoryDao, UserDao userDao, TicketDao ticketDao) {
         if (categoryDao.isEmpty()) {
             for (Category c : SeedData.buildCategories()) {
@@ -66,7 +66,7 @@ public final class Main {
         }
         if (ticketDao.isEmpty()) {
             List<Category> cats = categoryDao.findAll();
-            for (Ticket t : SeedData.buildSampleTickets(cats, "U-STU-1")) {
+            for (Ticket t : SeedData.buildSampleTickets(cats, "U-STU-1", "U-STF-1", "U-ADM-1")) {
                 ticketDao.save(t);
             }
         }
